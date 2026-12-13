@@ -1,0 +1,17 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Run Spring Boot App (CachePolicyAnalyzer)",
+            "request": "launch",
+            "mainClass": "com.cachepolicyanalyzer.CachePolicyAnalyzerApplication"
+        },
+        {
+            "type": "java",
+            "name": "Run CLI Benchmark (Main)",
+            "request": "launch",
+            "mainClass": "com.cachepolicyanalyzer.Main"
+        }
+    ]
+}
