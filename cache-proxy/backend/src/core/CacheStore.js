@@ -22,17 +22,23 @@ export class CacheStore {
     ttlMs = null,
     defaultTtlMs = null,
     cleanupIntervalMs = 0,
+    maxEntryBytes = null,
     onEvict = null,
   } = {}) {
     this._policyName = normalizePolicyName(policy);
     this._capacity = validateCapacity(capacity);
     this._defaultTtlMs = this._normalizeTtl(defaultTtlMs ?? ttlMs);
+    this._maxEntryBytes =
+      maxEntryBytes === null || maxEntryBytes === undefined || maxEntryBytes === 0
+        ? null
+        : validateCapacity(maxEntryBytes);
     this._onEvict = typeof onEvict === 'function' ? onEvict : null;
 
     this._hits = 0;
     this._misses = 0;
     this._evictions = 0;
     this._expirations = 0;
+    this._skippedOversize = 0;
     this._cleanupTimer = null;
 
     this._handlePolicyEvict = (key, entry) => {
@@ -94,10 +100,24 @@ export class CacheStore {
    */
   set(key, value, ttlOrOptions) {
     let rawTtl = this._defaultTtlMs;
+    let explicitSizeBytes;
     if (typeof ttlOrOptions === 'number' || ttlOrOptions === null) {
       rawTtl = ttlOrOptions;
     } else if (ttlOrOptions && typeof ttlOrOptions === 'object') {
       rawTtl = ttlOrOptions.ttlMs ?? ttlOrOptions.ttl ?? this._defaultTtlMs;
+      explicitSizeBytes = ttlOrOptions.sizeBytes;
+    }
+
+    const sizeBytes =
+      typeof explicitSizeBytes === 'number'
+        ? explicitSizeBytes
+        : Buffer.isBuffer(value?.body)
+          ? value.body.byteLength
+          : 0;
+
+    if (this._maxEntryBytes !== null && sizeBytes > this._maxEntryBytes) {
+      this._skippedOversize++;
+      return this;
     }
 
     const ttlMs = this._normalizeTtl(rawTtl);
@@ -109,6 +129,7 @@ export class CacheStore {
       expiresAt,
       createdAt: now,
       ttlMs: ttlMs ?? 0,
+      sizeBytes,
     });
     return this;
   }
@@ -159,6 +180,14 @@ export class CacheStore {
 
   get policyName() {
     return this._policyName;
+  }
+
+  get maxEntryBytes() {
+    return this._maxEntryBytes;
+  }
+
+  get skippedOversize() {
+    return this._skippedOversize;
   }
 
   /**

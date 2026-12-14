@@ -19,6 +19,7 @@ export function createApp(overrides = {}) {
     policy: config.policy,
     capacity: config.capacity,
     defaultTtlMs: config.defaultTtlMs,
+    maxEntryBytes: config.maxEntryBytes,
     cleanupIntervalMs: config.cleanupIntervalMs,
   });
 

@@ -150,4 +150,18 @@ describe('CacheStore', () => {
     expect(store.stats().hits).toBe(0);
     expect(store.stats().misses).toBe(0);
   });
+
+  it('skips caching oversized responses when maxEntryBytes is configured', () => {
+    const store = new CacheStore({ policy: 'lru', capacity: 5, maxEntryBytes: 16 });
+
+    store.set('small', { body: Buffer.alloc(10) });
+    store.set('exact', { body: Buffer.alloc(16) });
+    store.set('large', { body: Buffer.alloc(64) });
+
+    expect(store.has('small')).toBe(true);
+    expect(store.has('exact')).toBe(true);
+    expect(store.has('large')).toBe(false);
+    expect(store.size).toBe(2);
+    expect(store.skippedOversize).toBe(1);
+  });
 });

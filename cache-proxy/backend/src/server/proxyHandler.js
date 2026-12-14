@@ -208,7 +208,7 @@ export function createProxyHandler({ cache, metrics, getUpstreamUrl }) {
             const cc = parseCacheControl(result.headers['cache-control']);
             if (!cc.noStore && cc.maxAgeSec !== 0) {
               const ttlMs = cc.maxAgeSec !== null ? cc.maxAgeSec * 1000 : undefined;
-              cache.set(cacheKey, result, ttlMs);
+              cache.set(cacheKey, result, { ttlMs, sizeBytes: result.body.byteLength });
             }
           }
           return result;

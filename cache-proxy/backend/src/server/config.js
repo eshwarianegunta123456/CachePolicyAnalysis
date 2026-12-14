@@ -18,6 +18,15 @@ function parseNonNegativeInt(raw, fallback, name) {
   return parsed;
 }
 
+function parseCorsOrigin(raw) {
+  if (!raw || raw === '*') return raw || 'http://localhost:5173';
+  const parts = raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return parts.length <= 1 ? (parts[0] || 'http://localhost:5173') : parts;
+}
+
 /**
  * Loads server configuration from environment variables with optional overrides.
  * @param {object} [overrides]
@@ -30,7 +39,11 @@ export function loadConfig(overrides = {}) {
   const defaultTtlMs =
     overrides.defaultTtlMs ??
     parseNonNegativeInt(process.env.DEFAULT_TTL_MS, 0, 'DEFAULT_TTL_MS');
-  const corsOrigin = overrides.corsOrigin ?? process.env.CORS_ORIGIN ?? 'http://localhost:5173';
+  const maxEntryBytes =
+    overrides.maxEntryBytes ??
+    parseNonNegativeInt(process.env.MAX_ENTRY_BYTES, 0, 'MAX_ENTRY_BYTES');
+  const rawCors = overrides.corsOrigin ?? process.env.CORS_ORIGIN ?? 'http://localhost:5173';
+  const corsOrigin = typeof rawCors === 'string' ? parseCorsOrigin(rawCors) : rawCors;
   const cleanupIntervalMs =
     overrides.cleanupIntervalMs ??
     parseNonNegativeInt(process.env.CLEANUP_INTERVAL_MS, 5000, 'CLEANUP_INTERVAL_MS');
@@ -41,6 +54,7 @@ export function loadConfig(overrides = {}) {
     capacity,
     policy,
     defaultTtlMs: defaultTtlMs > 0 ? defaultTtlMs : null,
+    maxEntryBytes: maxEntryBytes > 0 ? maxEntryBytes : null,
     corsOrigin,
     cleanupIntervalMs,
   };
