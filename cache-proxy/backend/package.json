@@ -1,0 +1,18 @@
+{
+  "name": "smart-caching-proxy-backend",
+  "version": "0.1.0",
+  "description": "Smart Caching Proxy backend core eviction policies, cache store, and simulator",
+  "type": "module",
+  "main": "src/core/index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "benchmark": "node src/core/benchmark.js"
+  },
+  "devDependencies": {
+    "vitest": "^3.0.0"
+  }
+}
