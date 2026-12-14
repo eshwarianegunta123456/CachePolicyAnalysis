@@ -19,7 +19,7 @@ $env:CAPACITY = if ($env:CAPACITY) { $env:CAPACITY } else { "60" }
 $env:POLICY = if ($env:POLICY) { $env:POLICY } else { "lru" }
 $proxy = Start-Process -FilePath "node" -ArgumentList "src\server\index.js" -WorkingDirectory "$root\backend" -PassThru -NoNewWindow
 
-$frontend = Start-Process -FilePath "npm.cmd" -ArgumentList "run", "dev" -WorkingDirectory "$root\frontend" -PassThru -NoNewWindow
+$frontend = Start-Process -FilePath "node" -ArgumentList "node_modules\vite\bin\vite.js" -WorkingDirectory "$root\frontend" -PassThru -NoNewWindow
 
 try {
   Write-Host "Waiting for mock-upstream (4000), backend (3000), and frontend (5173)..."

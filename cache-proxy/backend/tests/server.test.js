@@ -315,4 +315,70 @@ describe('Express Caching Proxy Server', () => {
     const badReplay = await request(instance.app).post('/api/replay').send({ capacity: -5 });
     expect(badReplay.status).toBe(400);
   });
+
+  it('exposes X-Cache via CORS and runs bounded non-overlapping load tests through /proxy', async () => {
+    const corsCheck = await request(instance.app)
+      .get('/proxy/products/1')
+      .set('Origin', 'http://localhost:5173');
+    expect(corsCheck.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+    expect(corsCheck.headers['access-control-expose-headers']).toContain('X-Cache');
+
+    // Clear after CORS check and bind real listening socket for self-targeted load test
+    await request(instance.app).post('/api/cache/clear').send({ resetStats: true });
+
+    const server = await new Promise((resolve) => {
+      const s = instance.app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+
+    try {
+      const addr = server.address();
+      instance.setServerPort(addr.port);
+
+      // Validation checks -> 400
+      expect((await request(instance.app).post('/api/load-test').send({ requests: 0 })).status).toBe(400);
+      expect((await request(instance.app).post('/api/load-test').send({ requests: 99999 })).status).toBe(400);
+      expect((await request(instance.app).post('/api/load-test').send({ concurrency: 100 })).status).toBe(400);
+      expect((await request(instance.app).post('/api/load-test').send({ pattern: 'bogus' })).status).toBe(400);
+      expect((await request(instance.app).post('/api/load-test/stop').send()).status).toBe(409);
+
+      // Start bounded load test
+      const startRes = await request(instance.app).post('/api/load-test').send({
+        requests: 40,
+        concurrency: 4,
+        pattern: 'zipf',
+        alpha: 1.0,
+        uniqueKeys: 8,
+      });
+      expect(startRes.status).toBe(202);
+      expect(startRes.body.status).toBe('running');
+
+      // Overlapping test is rejected with 409
+      const overlapRes = await request(instance.app).post('/api/load-test').send({ requests: 10 });
+      expect(overlapRes.status).toBe(409);
+
+      // Poll until completed
+      let finalState;
+      for (let i = 0; i < 40; i++) {
+        const poll = await request(instance.app).get('/api/load-test');
+        expect(poll.status).toBe(200);
+        if (poll.body.status !== 'running') {
+          finalState = poll.body;
+          break;
+        }
+        await delay(25);
+      }
+
+      expect(finalState.status).toBe('completed');
+      expect(finalState.result.completed).toBe(40);
+      expect(finalState.result.hits + finalState.result.misses).toBe(40);
+      expect(finalState.result.hits).toBeGreaterThan(0);
+      expect(finalState.result.upstreamCallsSaved).toBe(finalState.result.hits);
+
+      const stats = await request(instance.app).get('/api/stats');
+      expect(stats.body.hits + stats.body.misses).toBe(40);
+    } finally {
+      instance.close();
+      await new Promise((done) => server.close(done));
+    }
+  });
 });

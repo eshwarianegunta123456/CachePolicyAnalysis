@@ -23,11 +23,24 @@ cache-proxy/
     manual-phase2-check.mjs
   docker-compose.yml
   demo.ps1               # One-command PowerShell live demo
+  Start Smart Cache.bat  # Double-click Windows launcher (opens 3 server windows + browser)
 ```
 
 ---
 
-## Quickstart (PowerShell)
+## Complete Website Demonstration (No Terminal Needed)
+
+You can run the entire demonstration directly from the React web interface on **`http://localhost:5173`** without using PowerShell, Postman, or a separate CLI after launching the stack:
+
+1. **Launch once:** Double-click **`Start Smart Cache.bat`** in `cache-proxy\` (or run `.\demo.ps1`). It starts the mock upstream (`4000`), proxy backend (`3000`), and React frontend (`5173`) in separate terminal windows, waits for readiness, and opens `http://localhost:5173`.
+2. **Request Playground:** Test live `GET /proxy/products/:id` (IDs `1–5000`) and `GET /proxy/weather?city=...` calls. Click **Send Request** (`X-Cache: MISS`), then click **Send Same Request Again** (`X-Cache: HIT`) to inspect response JSON, headers, status, latency drop, and request history.
+3. **Load Testing:** Configure requests (`1–5000`), concurrency (`1–50`), pattern (`Zipf`, `Recency`, `Scan`, `Mixed`), Zipf alpha, recency window, and unique key count, then click **Start Test** (or **Stop Test**) to stream live traffic through the proxy and view `p50`/`p95` latency, hit rate, and upstream calls saved.
+4. **Overview:** Watch live stat cards, the 2-second hit-rate chart, top keys bar chart, and latest `HIT`/`MISS` events update, and switch policies (`FIFO`, `LRU`, `LFU`), resize capacity, or clear cache live.
+5. **Replay Analyzer:** Replay the recorded traffic trace across FIFO, LRU, and LFU, view the grouped chart and comparison table, see the percentage-point difference for the recommended policy, and apply it in one click.
+
+---
+
+## Quickstart (CLI / PowerShell)
 
 ### One-Command Demo
 
@@ -147,6 +160,9 @@ Measured with `npm run benchmark` in `cache-proxy/backend`:
 - `POST /api/capacity` `{ "capacity": 100 }`
 - `POST /api/cache/clear` `{ "resetStats": false }`
 - `POST /api/replay` `{ "capacity": 100 }` (requires >= 50 recorded keys in trace)
+- `GET /api/load-test` (current/latest load test status, progress, and measured metrics)
+- `POST /api/load-test` `{ "requests": 200, "concurrency": 10, "pattern": "zipf", "alpha": 1.0, "windowSize": 40, "uniqueKeys": 200 }`
+- `POST /api/load-test/stop` (aborts an active load test early and preserves completed measurements)
 
 ---
 

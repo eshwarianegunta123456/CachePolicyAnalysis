@@ -9,21 +9,24 @@ import {
   Tooltip,
   Legend,
 } from 'recharts';
-import { Play, Award } from 'lucide-react';
-import { runReplay } from '../api.js';
+import { Play, Award, CheckCircle2 } from 'lucide-react';
+import { runReplay, updatePolicy } from '../api.js';
 import { buildRecommendationSentence } from '../replayUtils.js';
 
-export function ReplayAnalyzer({ currentCapacity }) {
+export function ReplayAnalyzer({ currentCapacity, onNavigate, onActivity }) {
   const [capacityInput, setCapacityInput] = useState(
     currentCapacity ? String(currentCapacity) : ''
   );
   const [loading, setLoading] = useState(false);
+  const [applying, setApplying] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [replay, setReplay] = useState(null);
 
   async function handleRunReplay(e) {
     e.preventDefault();
     setError('');
+    setNotice('');
 
     if (capacityInput !== '') {
       const parsed = Number(capacityInput);
@@ -44,6 +47,22 @@ export function ReplayAnalyzer({ currentCapacity }) {
     }
   }
 
+  async function handleApplyRecommended() {
+    if (!replay?.recommended) return;
+    setApplying(true);
+    setError('');
+    setNotice('');
+    try {
+      await updatePolicy(replay.recommended);
+      setNotice(`Applied recommended policy: ${replay.recommended.toUpperCase()}`);
+      onActivity?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setApplying(false);
+    }
+  }
+
   const chartData = (replay?.results || []).map((r) => ({
     policy: r.policy.toUpperCase(),
     Hits: r.hits,
@@ -56,6 +75,52 @@ export function ReplayAnalyzer({ currentCapacity }) {
 
   return (
     <div>
+      <div className="workflow-steps">
+        <div className="workflow-step">
+          <span className="workflow-step-num">Step 1</span>
+          <span className="workflow-step-title">Generate Traffic</span>
+          <span className="workflow-step-desc">
+            Run a Zipf, Recency, Scan, or Mixed workload from{' '}
+            <button
+              type="button"
+              onClick={() => onNavigate?.('load-testing')}
+              style={{
+                border: 'none',
+                background: 'none',
+                padding: 0,
+                color: 'var(--accent)',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Load Testing
+            </button>
+            .
+          </span>
+        </div>
+        <div className="workflow-step">
+          <span className="workflow-step-num">Step 2</span>
+          <span className="workflow-step-title">Replay Trace</span>
+          <span className="workflow-step-desc">
+            Click <strong>Run Policy Replay</strong> below to simulate your recorded requests.
+          </span>
+        </div>
+        <div className="workflow-step">
+          <span className="workflow-step-num">Step 3</span>
+          <span className="workflow-step-title">Compare Policies</span>
+          <span className="workflow-step-desc">
+            Inspect FIFO, LRU, and LFU hit rates, misses, and evictions side by side.
+          </span>
+        </div>
+        <div className="workflow-step">
+          <span className="workflow-step-num">Step 4</span>
+          <span className="workflow-step-title">Apply Winner</span>
+          <span className="workflow-step-desc">
+            Switch the live proxy to the recommended policy in one click.
+          </span>
+        </div>
+      </div>
+
       <div className="card controls-bar">
         <div>
           <h2 style={{ margin: '0 0 4px', fontSize: '1.05rem' }}>Offline Policy Replay Analyzer</h2>
@@ -88,29 +153,60 @@ export function ReplayAnalyzer({ currentCapacity }) {
         </form>
       </div>
 
+      {notice && (
+        <div className="banner banner-success">
+          <div className="banner-left">
+            <CheckCircle2 size={18} />
+            <span>{notice}</span>
+          </div>
+        </div>
+      )}
+
       {error && (
         <div className="banner banner-error">
-          <div>
-            <strong>Replay could not run:</strong> {error}
+          <div className="banner-left">
+            <div>
+              <strong>Replay could not run:</strong> {error}
+            </div>
           </div>
+          {onNavigate && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => onNavigate('load-testing')}
+            >
+              Go to Load Testing
+            </button>
+          )}
         </div>
       )}
 
       {!replay && !error && (
         <div className="card empty-state">
-          Click <strong>Run Policy Replay</strong> after sending at least 50 proxied requests (e.g. via{' '}
-          <code>node tools\loadgen.js</code>) to compare FIFO, LRU, and LFU on your actual workload.
+          Click <strong>Run Policy Replay</strong> after sending at least 50 proxied requests in{' '}
+          <strong>Load Testing</strong> or <strong>Request Playground</strong> to compare FIFO, LRU,
+          and LFU on your recorded traffic.
         </div>
       )}
 
       {replay && (
         <>
           <div className="banner banner-success">
-            <Award size={20} />
-            <div>
-              <strong>Recommended Policy: {replay.recommended.toUpperCase()}</strong> —{' '}
-              {buildRecommendationSentence(replay)}
+            <div className="banner-left">
+              <Award size={20} />
+              <div>
+                <strong>Recommended Policy: {replay.recommended.toUpperCase()}</strong> —{' '}
+                {buildRecommendationSentence(replay)}
+              </div>
             </div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleApplyRecommended}
+              disabled={applying}
+            >
+              {applying ? 'Applying…' : `Apply ${replay.recommended.toUpperCase()}`}
+            </button>
           </div>
 
           <div className="charts-grid">

@@ -4,7 +4,7 @@ import { compareAll, normalizePolicyName } from '../core/index.js';
 /**
  * Creates the /api management, stats, and replay router.
  */
-export function createApiRouter({ cache, metrics, getUpstreamUrl }) {
+export function createApiRouter({ cache, metrics, getUpstreamUrl, loadTestRunner }) {
   const router = express.Router();
 
   router.use(express.json());
@@ -158,6 +158,30 @@ export function createApiRouter({ cache, metrics, getUpstreamUrl }) {
       recommended,
     });
   });
+
+  if (loadTestRunner) {
+    router.get('/load-test', (_req, res) => {
+      res.json(loadTestRunner.getState());
+    });
+
+    router.post('/load-test', (req, res) => {
+      try {
+        const state = loadTestRunner.start(req.body ?? {});
+        res.status(202).json(state);
+      } catch (err) {
+        res.status(err.statusCode || 400).json({ error: err.message });
+      }
+    });
+
+    router.post('/load-test/stop', async (_req, res) => {
+      try {
+        const state = await loadTestRunner.stop();
+        res.json(state);
+      } catch (err) {
+        res.status(err.statusCode || 409).json({ error: err.message });
+      }
+    });
+  }
 
   return router;
 }

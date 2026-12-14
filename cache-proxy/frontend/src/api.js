@@ -57,4 +57,65 @@ export function runReplay(capacity) {
   });
 }
 
+export function fetchLoadTestStatus() {
+  return requestJson('/api/load-test');
+}
+
+export function startLoadTest(config) {
+  return requestJson('/api/load-test', {
+    method: 'POST',
+    body: JSON.stringify(config),
+  });
+}
+
+export function stopLoadTest() {
+  return requestJson('/api/load-test/stop', {
+    method: 'POST',
+  });
+}
+
+/**
+ * Sends a live HTTP request through the caching proxy backend (/proxy/*)
+ * and captures status, X-Cache header, response headers, body, and latency.
+ */
+export async function sendProxyRequest(proxyPath, method = 'GET') {
+  const normalizedPath = proxyPath.startsWith('/') ? proxyPath : `/${proxyPath}`;
+  const url = `${API_BASE}${normalizedPath}`;
+  const startMs = performance.now();
+
+  const res = await fetch(url, { method });
+  const rawText = await res.text();
+  const latencyMs = Math.round((performance.now() - startMs) * 100) / 100;
+
+  let parsedBody = rawText;
+  let isJson = false;
+  try {
+    parsedBody = JSON.parse(rawText);
+    isJson = true;
+  } catch {
+    // Keep plain text fallback
+  }
+
+  const headers = {};
+  res.headers.forEach((value, key) => {
+    headers[key] = value;
+  });
+
+  const xCache = (res.headers.get('x-cache') || 'MISS').toUpperCase();
+
+  return {
+    ts: Date.now(),
+    method: method.toUpperCase(),
+    path: normalizedPath,
+    url,
+    status: res.status,
+    statusText: res.statusText,
+    xCache,
+    latencyMs,
+    headers,
+    body: parsedBody,
+    isJson,
+  };
+}
+
 export { API_BASE };

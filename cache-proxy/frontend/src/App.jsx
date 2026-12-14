@@ -1,12 +1,27 @@
-import { useState } from 'react';
-import { Activity, BarChart3, Layers } from 'lucide-react';
-import { API_BASE } from './api.js';
+import { useEffect, useState } from 'react';
+import { Activity, BarChart3, Layers, Send, Gauge } from 'lucide-react';
+import { API_BASE, fetchStats } from './api.js';
 import { LiveDashboard } from './components/LiveDashboard.jsx';
+import { RequestPlayground } from './components/RequestPlayground.jsx';
+import { LoadTesting } from './components/LoadTesting.jsx';
 import { ReplayAnalyzer } from './components/ReplayAnalyzer.jsx';
 
 export function App() {
-  const [tab, setTab] = useState('dashboard');
+  const [tab, setTab] = useState('overview');
   const [status, setStatus] = useState({ connected: false, stats: null });
+
+  async function refreshHeaderStatus() {
+    try {
+      const nextStats = await fetchStats();
+      setStatus({ connected: true, stats: nextStats });
+    } catch {
+      setStatus({ connected: false, stats: null });
+    }
+  }
+
+  useEffect(() => {
+    refreshHeaderStatus();
+  }, [tab]);
 
   return (
     <div className="app-shell">
@@ -26,6 +41,9 @@ export function App() {
                 <>
                   <span>·</span>
                   <span className="badge badge-policy">{status.stats.policy.toUpperCase()}</span>
+                  <span className="mono">
+                    {status.stats.size}/{status.stats.capacity}
+                  </span>
                 </>
               )}
             </p>
@@ -35,11 +53,27 @@ export function App() {
         <nav className="nav-tabs" aria-label="Primary">
           <button
             type="button"
-            className={`nav-tab ${tab === 'dashboard' ? 'active' : ''}`}
-            onClick={() => setTab('dashboard')}
+            className={`nav-tab ${tab === 'overview' ? 'active' : ''}`}
+            onClick={() => setTab('overview')}
           >
             <Activity size={16} />
-            Live Dashboard
+            Overview
+          </button>
+          <button
+            type="button"
+            className={`nav-tab ${tab === 'playground' ? 'active' : ''}`}
+            onClick={() => setTab('playground')}
+          >
+            <Send size={16} />
+            Request Playground
+          </button>
+          <button
+            type="button"
+            className={`nav-tab ${tab === 'load-testing' ? 'active' : ''}`}
+            onClick={() => setTab('load-testing')}
+          >
+            <Gauge size={16} />
+            Load Testing
           </button>
           <button
             type="button"
@@ -53,10 +87,17 @@ export function App() {
       </header>
 
       <main>
-        {tab === 'dashboard' ? (
-          <LiveDashboard onStatusUpdate={setStatus} />
-        ) : (
-          <ReplayAnalyzer currentCapacity={status.stats?.capacity} />
+        {tab === 'overview' && <LiveDashboard onStatusUpdate={setStatus} />}
+        {tab === 'playground' && <RequestPlayground onActivity={refreshHeaderStatus} />}
+        {tab === 'load-testing' && (
+          <LoadTesting onNavigate={setTab} onActivity={refreshHeaderStatus} />
+        )}
+        {tab === 'replay' && (
+          <ReplayAnalyzer
+            currentCapacity={status.stats?.capacity}
+            onNavigate={setTab}
+            onActivity={refreshHeaderStatus}
+          />
         )}
       </main>
     </div>

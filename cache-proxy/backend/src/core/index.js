@@ -10,5 +10,12 @@ export {
   recencyTrace,
   scanTrace,
 } from './simulator.js';
+export {
+  LOADGEN_PATTERNS,
+  LOADGEN_LIMITS,
+  buildProductIdTrace,
+  computePercentile,
+  runLoadTest,
+} from './loadGenerator.js';
 export { runBenchmark } from './benchmark.js';
 
