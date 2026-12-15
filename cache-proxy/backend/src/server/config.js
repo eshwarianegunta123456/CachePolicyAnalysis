@@ -27,6 +27,21 @@ function parseCorsOrigin(raw) {
   return parts.length <= 1 ? (parts[0] || 'http://localhost:5173') : parts;
 }
 
+function getDefaultCorsOrigin() {
+  const vercelHosts = [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ].filter(Boolean);
+
+  if (vercelHosts.length === 0) {
+    return 'http://localhost:5173';
+  }
+
+  const origins = vercelHosts.map((host) => (host.startsWith('http') ? host : `https://${host}`));
+  return Array.from(new Set(['http://localhost:5173', ...origins]));
+}
+
 /**
  * Loads server configuration from environment variables with optional overrides.
  * @param {object} [overrides]
@@ -42,7 +57,7 @@ export function loadConfig(overrides = {}) {
   const maxEntryBytes =
     overrides.maxEntryBytes ??
     parseNonNegativeInt(process.env.MAX_ENTRY_BYTES, 0, 'MAX_ENTRY_BYTES');
-  const rawCors = overrides.corsOrigin ?? process.env.CORS_ORIGIN ?? 'http://localhost:5173';
+  const rawCors = overrides.corsOrigin ?? process.env.CORS_ORIGIN ?? getDefaultCorsOrigin();
   const corsOrigin = typeof rawCors === 'string' ? parseCorsOrigin(rawCors) : rawCors;
   const cleanupIntervalMs =
     overrides.cleanupIntervalMs ??

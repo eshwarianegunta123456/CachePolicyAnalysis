@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Send, RotateCcw, Loader2 } from 'lucide-react';
-import { API_BASE, sendProxyRequest } from '../api.js';
+import { API_BASE, API_DISPLAY_BASE, sendProxyRequest } from '../api.js';
 
 function formatTime(ts) {
   return new Date(ts).toLocaleTimeString([], {
@@ -86,7 +86,7 @@ export function RequestPlayground({ onActivity }) {
           <div>
             <h2>Request Playground</h2>
             <span className="section-meta">
-              Send live GET requests through the proxy on {API_BASE} and inspect MISS vs HIT latency.
+              Send live GET requests through the proxy on {API_DISPLAY_BASE} and inspect MISS vs HIT latency.
             </span>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Activity, BarChart3, Layers, Send, Gauge } from 'lucide-react';
-import { API_BASE, fetchStats } from './api.js';
+import { API_DISPLAY_BASE, fetchStats } from './api.js';
 import { LiveDashboard } from './components/LiveDashboard.jsx';
 import { RequestPlayground } from './components/RequestPlayground.jsx';
 import { LoadTesting } from './components/LoadTesting.jsx';
@@ -36,7 +36,7 @@ export function App() {
               <span className={`status-dot ${status.connected ? '' : 'offline'}`} />
               <span>{status.connected ? 'Connected' : 'Connecting…'}</span>
               <span>·</span>
-              <span className="mono">{API_BASE}</span>
+              <span className="mono">{API_DISPLAY_BASE}</span>
               {status.stats && (
                 <>
                   <span>·</span>

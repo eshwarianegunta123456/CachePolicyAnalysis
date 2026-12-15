@@ -1,4 +1,10 @@
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+const DEFAULT_API_BASE =
+  import.meta.env.DEV && typeof window !== 'undefined' && window.location.port === '5173'
+    ? 'http://localhost:3000'
+    : '';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE).replace(/\/$/, '');
+const API_DISPLAY_BASE =
+  API_BASE || (typeof window !== 'undefined' ? window.location.origin : '');
 
 async function requestJson(path, options = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -118,4 +124,4 @@ export async function sendProxyRequest(proxyPath, method = 'GET') {
   };
 }
 
-export { API_BASE };
+export { API_BASE, API_DISPLAY_BASE };
