@@ -1,0 +1,46 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "backend": {
+      "root": "cache-proxy/backend",
+      "runtime": "container",
+      "entrypoint": "Dockerfile",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "mock-upstream",
+          "format": "url",
+          "env": "UPSTREAM_URL"
+        }
+      ]
+    },
+    "frontend": {
+      "root": "cache-proxy/frontend",
+      "framework": "vite"
+    },
+    "mock-upstream": {
+      "root": "cache-proxy/tools/mock-upstream",
+      "framework": "express"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/proxy/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
+  ]
+}

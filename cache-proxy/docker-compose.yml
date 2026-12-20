@@ -1,0 +1,35 @@
+services:
+  mock-upstream:
+    build:
+      context: ./tools/mock-upstream
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: "4000"
+      DELAY_MS: "${DELAY_MS:-400}"
+
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mock-upstream
+    environment:
+      PORT: "3000"
+      UPSTREAM_URL: "http://mock-upstream:4000"
+      CAPACITY: "${CAPACITY:-100}"
+      POLICY: "${POLICY:-lru}"
+      DEFAULT_TTL_MS: "${DEFAULT_TTL_MS:-0}"
+      MAX_ENTRY_BYTES: "${MAX_ENTRY_BYTES:-0}"
+      CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:5173,http://localhost:8080}"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: "${VITE_API_BASE_URL:-http://localhost:3000}"
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
