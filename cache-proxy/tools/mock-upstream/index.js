@@ -75,6 +75,7 @@ app.get('/products/:id', async (req, res) => {
     return;
   }
 
+  res.setHeader('Cache-Control', 'public, max-age=3600');
   res.json({
     ...buildProduct(id),
     upstreamRequestNumber: totalUpstreamRequests,
@@ -94,6 +95,7 @@ app.get('/weather', async (req, res) => {
     ? req.query.city.trim()
     : 'San Francisco';
 
+  res.setHeader('Cache-Control', 'public, max-age=3600');
   res.json({
     ...buildWeather(city),
     upstreamRequestNumber: totalUpstreamRequests,
