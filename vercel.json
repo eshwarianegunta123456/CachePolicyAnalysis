@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "backend": {
-      "root": "CachePolicyAnalysis/cache-proxy/backend",
+      "root": "cache-proxy/backend",
       "runtime": "container",
       "entrypoint": "Dockerfile",
       "bindings": [
@@ -15,11 +15,11 @@
       ]
     },
     "frontend": {
-      "root": "CachePolicyAnalysis/cache-proxy/frontend",
+      "root": "cache-proxy/frontend",
       "framework": "vite"
     },
     "mock-upstream": {
-      "root": "CachePolicyAnalysis/cache-proxy/tools/mock-upstream",
+      "root": "cache-proxy/tools/mock-upstream",
       "framework": "express"
     }
   },
