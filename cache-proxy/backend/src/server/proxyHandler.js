@@ -144,6 +144,78 @@ function sendProxyResponse(res, payload, xCacheStatus) {
   res.status(payload.status).send(payload.body);
 }
 
+function getSharedCacheConfig() {
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  return url && token ? { url: url.replace(/\/$/, ''), token } : null;
+}
+
+function serializeSharedPayload(payload) {
+  return JSON.stringify({
+    status: payload.status,
+    headers: payload.headers,
+    body: Buffer.isBuffer(payload.body)
+      ? payload.body.toString('base64')
+      : Buffer.from(payload.body ?? '').toString('base64'),
+  });
+}
+
+function deserializeSharedPayload(serialized) {
+  const parsed = JSON.parse(serialized);
+  return {
+    status: parsed.status,
+    headers: parsed.headers,
+    body: Buffer.from(parsed.body, 'base64'),
+  };
+}
+
+async function sharedRedisGet(cacheKey) {
+  const config = getSharedCacheConfig();
+  if (!config) return undefined;
+
+  try {
+    const response = await fetch(config.url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${config.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(['GET', `smart-cache:${cacheKey}`]),
+    });
+    if (!response.ok) return undefined;
+
+    const data = await response.json();
+    return typeof data.result === 'string'
+      ? deserializeSharedPayload(data.result)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function sharedRedisSet(cacheKey, payload, ttlMs) {
+  const config = getSharedCacheConfig();
+  if (!config) return;
+
+  try {
+    const command = ['SET', `smart-cache:${cacheKey}`, serializeSharedPayload(payload)];
+    if (typeof ttlMs === 'number' && ttlMs > 0) {
+      command.push('PX', String(ttlMs));
+    }
+
+    await fetch(config.url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${config.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(command),
+    });
+  } catch {
+    // Shared cache outages must not break proxy responses.
+  }
+}
+
 /**
  * Creates the Express handler for ANY /proxy/* requests with caching,
  * Cache-Control compliance, and in-flight request coalescing.
@@ -200,6 +272,15 @@ export function createProxyHandler({ cache, metrics, getUpstreamUrl }) {
         return;
       }
 
+      const sharedCached = await sharedRedisGet(cacheKey);
+      if (sharedCached) {
+        cache.set(cacheKey, sharedCached);
+        const latencyMs = performance.now() - startMs;
+        metrics.recordHit(cacheKey, latencyMs);
+        sendProxyResponse(res, sharedCached, 'HIT');
+        return;
+      }
+
       let pending = inFlight.get(cacheKey);
       if (!pending) {
         pending = (async () => {
@@ -209,6 +290,7 @@ export function createProxyHandler({ cache, metrics, getUpstreamUrl }) {
             if (!cc.noStore && cc.maxAgeSec !== 0) {
               const ttlMs = cc.maxAgeSec !== null ? cc.maxAgeSec * 1000 : undefined;
               cache.set(cacheKey, result, { ttlMs, sizeBytes: result.body.byteLength });
+              await sharedRedisSet(cacheKey, result, ttlMs);
             }
           }
           return result;
