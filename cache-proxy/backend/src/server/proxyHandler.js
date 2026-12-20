@@ -212,7 +212,7 @@ async function sharedRedisSet(cacheKey, payload, ttlMs) {
       body: JSON.stringify(command),
     });
   } catch {
-    // Shared cache outages must not break proxy responses.
+    // A shared-cache outage must not break proxy responses.
   }
 }
 
@@ -220,7 +220,7 @@ async function sharedRedisSet(cacheKey, payload, ttlMs) {
  * Creates the Express handler for ANY /proxy/* requests with caching,
  * Cache-Control compliance, and in-flight request coalescing.
  */
-export function createProxyHandler({ cache, metrics, getUpstreamUrl }) {
+export function createProxyHandler({ cache, metrics, getUpstreamUrl, defaultTtlMs }) {
   // cacheKey -> Promise<{ status, headers, body }>
   const inFlight = new Map();
 
@@ -287,10 +287,16 @@ export function createProxyHandler({ cache, metrics, getUpstreamUrl }) {
           const result = await fetchUpstream(req, targetUrl);
           if (result.status === 200) {
             const cc = parseCacheControl(result.headers['cache-control']);
-            if (!cc.noStore && cc.maxAgeSec !== 0) {
-              const ttlMs = cc.maxAgeSec !== null ? cc.maxAgeSec * 1000 : undefined;
-              cache.set(cacheKey, result, { ttlMs, sizeBytes: result.body.byteLength });
-              await sharedRedisSet(cacheKey, result, ttlMs);
+            if (!cc.noStore && !cc.noCache) {
+              if (!(cc.maxAgeSec === 0 && defaultTtlMs == null)) {
+                const ttlMs = cc.maxAgeSec === null
+                  ? defaultTtlMs
+                  : cc.maxAgeSec > 0
+                    ? cc.maxAgeSec * 1000
+                    : defaultTtlMs;
+                cache.set(cacheKey, result, { ttlMs, sizeBytes: result.body.byteLength });
+                await sharedRedisSet(cacheKey, result, ttlMs);
+              }
             }
           }
           return result;

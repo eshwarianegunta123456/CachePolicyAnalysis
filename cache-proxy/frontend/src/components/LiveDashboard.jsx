@@ -12,7 +12,6 @@ import {
 } from 'recharts';
 import { Trash2, RefreshCw } from 'lucide-react';
 import {
-  API_DISPLAY_BASE,
   fetchStats,
   fetchEvents,
   updatePolicy,
@@ -322,9 +321,7 @@ export function LiveDashboard({ onStatusUpdate }) {
         </div>
 
         {events.length === 0 ? (
-          <div className="empty-state">
-            No proxy events yet. Send traffic to {API_DISPLAY_BASE}/proxy/products/1.
-          </div>
+          <div className="empty-state">No proxy events yet. Send traffic to http://localhost:3000/proxy/products/1.</div>
         ) : (
           <div className="table-wrap">
             <table>

@@ -41,7 +41,12 @@ export function createApp(overrides = {}) {
 
   app.use('/api', createApiRouter({ cache, metrics, getUpstreamUrl, loadTestRunner }));
 
-  const proxyHandler = createProxyHandler({ cache, metrics, getUpstreamUrl });
+  const proxyHandler = createProxyHandler({
+    cache,
+    metrics,
+    getUpstreamUrl,
+    defaultTtlMs: config.defaultTtlMs,
+  });
   app.use('/proxy', proxyHandler);
 
   function setServerPort(port) {

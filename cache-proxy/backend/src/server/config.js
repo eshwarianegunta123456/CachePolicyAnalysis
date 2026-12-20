@@ -53,7 +53,11 @@ export function loadConfig(overrides = {}) {
   const policy = normalizePolicyName(overrides.policy ?? process.env.POLICY ?? 'lru');
   const defaultTtlMs =
     overrides.defaultTtlMs ??
-    parseNonNegativeInt(process.env.DEFAULT_TTL_MS, 0, 'DEFAULT_TTL_MS');
+    parseNonNegativeInt(
+      process.env.DEFAULT_TTL_MS,
+      process.env.VERCEL ? 3600000 : 0,
+      'DEFAULT_TTL_MS'
+    );
   const maxEntryBytes =
     overrides.maxEntryBytes ??
     parseNonNegativeInt(process.env.MAX_ENTRY_BYTES, 0, 'MAX_ENTRY_BYTES');
