@@ -19,12 +19,18 @@ export function createApiRouter({ cache, metrics, getUpstreamUrl, loadTestRunner
   });
 
   router.get('/health', (_req, res) => {
+    const sharedCacheConfigured = Boolean(
+      (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) ||
+      (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN)
+    );
+
     res.json({
       status: 'ok',
       uptime: process.uptime(),
       policy: cache.policyName,
       capacity: cache.capacity,
       upstreamUrl: getUpstreamUrl(),
+      sharedCache: sharedCacheConfigured ? 'configured' : 'memory-only',
     });
   });
 
